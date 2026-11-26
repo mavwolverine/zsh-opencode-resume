@@ -1,8 +1,24 @@
 # zsh-opencode-resume
 
-A tiny zsh plugin to resume [opencode](https://opencode.ai) sessions from anywhere. It finds your sessions, lets you pick one with the arrow keys (or by name), `cd`s into the session's directory and runs `opencode --session <id>`.
+A tiny zsh plugin to resume [opencode](https://opencode.ai) sessions by name, from any directory.
 
 No dependencies beyond zsh and opencode. `sqlite3` is optional but recommended.
+
+## Why This Plugin?
+
+`opencode --session <id>` needs you to know the session ID, and sessions are tied to the directory they were started in. This plugin removes both limits:
+
+- **Resume by name:** `ocr "fix login"` matches against the session title or slug. No IDs to look up or copy.
+- **Any session, any directory:** every session is listed, not just the ones from the current project. (Requires `sqlite3`, see the note below.)
+- **Pick from a list:** run it with no argument to get an arrow-key list showing title, datetime and directory.
+
+```zsh
+# before: find the ID first
+opencode --session ses_abc123
+
+# after: from anywhere
+ocr "fix login"
+```
 
 ## Requirements
 
@@ -13,33 +29,44 @@ No dependencies beyond zsh and opencode. `sqlite3` is optional but recommended.
 | `sqlite3` | optional | Lets you list and resume sessions from **all** directories |
 | `jq` or `python3` | only without `sqlite3` | Used to parse `opencode session list --format json` |
 
-## Install
+> **Note:** if `sqlite3` is not found, the "any directory" flow won't work. The plugin falls back to `opencode session list --format json`, so only sessions for the **current directory** are listed (and it tells you so). Install `sqlite3` to resume sessions from anywhere.
+
+## Installation
 
 ### Oh My Zsh
 
-```zsh
+```bash
 git clone https://github.com/mavwolverine/zsh-opencode-resume ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-opencode-resume
 ```
 
-Then add `zsh-opencode-resume` to the `plugins=(...)` list in `~/.zshrc`.
-
-### zinit
-
-```zsh
-zinit light mavwolverine/zsh-opencode-resume
-```
-
-### Antigen
-
-```zsh
-antigen bundle mavwolverine/zsh-opencode-resume
+Add to your `.zshrc`:
+```bash
+plugins=(... zsh-opencode-resume)
 ```
 
 ### Manual
 
-```zsh
+Clone the repository:
+```bash
 git clone https://github.com/mavwolverine/zsh-opencode-resume ~/.zsh/zsh-opencode-resume
-echo 'source ~/.zsh/zsh-opencode-resume/zsh-opencode-resume.plugin.zsh' >> ~/.zshrc
+```
+
+Add to your `.zshrc`:
+```bash
+source ~/.zsh/zsh-opencode-resume/zsh-opencode-resume.plugin.zsh
+```
+
+### Antidote
+
+Add to your `.zsh_plugins.txt`:
+```
+mavwolverine/zsh-opencode-resume
+```
+
+### Zinit
+
+```bash
+zinit light mavwolverine/zsh-opencode-resume
 ```
 
 ## Usage
@@ -84,10 +111,17 @@ Once a session is selected, the plugin checks that its directory still exists. I
 |---|---|---|
 | `OPENCODE_DB` | `${XDG_DATA_HOME:-~/.local/share}/opencode/opencode.db` | Path to the opencode database |
 
-## Notes
+## Disclaimer
 
-- The database schema (`session_v2` with `title`, `slug`, `id`, `directory`, `datetime`) is an opencode internal and may change between versions. If listing breaks after an opencode upgrade, please open an issue.
-- The plugin only reads from the database; it never writes to it.
+This plugin reads opencode's internal SQLite database directly. That is not a public or stable interface, so **it may break if opencode changes**:
+
+- the database location (default `~/.local/share/opencode/opencode.db`)
+- the table name (`session_v2`)
+- the table structure (it relies on the columns `title`, `slug`, `id`, `directory` and `time_updated`)
+
+If listing breaks after an opencode upgrade, please open an issue. You can point the plugin at a different database file with `OPENCODE_DB`.
+
+The plugin only reads from the database; it never writes to it.
 
 ## License
 
